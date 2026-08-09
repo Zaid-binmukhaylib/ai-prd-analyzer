@@ -20,6 +20,9 @@ uploads/
 cache/
 .streamlit/secrets.toml
 
+# Local notes, kept off the remote
+flowchart.md
+
 # OS / IDE
 .DS_Store
 Thumbs.db
