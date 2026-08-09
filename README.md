@@ -68,6 +68,7 @@ cp .env.example .env
 | `JSON_RETRIES` | `2` | Retries when the model returns unparseable JSON. |
 | `EMPTY_PAGE_RETRIES` | `2` | Sequential retries for pages that came back empty. |
 | `MAX_CHAT_HISTORY_MESSAGES` | `12` | Chat turns kept in context. |
+| `WORKSPACE_RETENTION_DAYS` | `30` | Age at which rendered pages, crops and uploads are swept at startup. `0` disables the sweep. |
 
 ## Usage
 
@@ -75,8 +76,8 @@ cp .env.example .env
 streamlit run app.py
 ```
 
-On Windows, `start_app.cmd` launches the same app against the project's virtual
-environment.
+On Windows, `run.bat` starts the app on port 8503 against the project's virtual
+environment, checking first that the environment and `.env` exist.
 
 Upload a PDF or DOCX in the sidebar and choose a mode:
 
@@ -143,7 +144,10 @@ are retried on the next run instead of being frozen in a bad state.
 ## Notes
 
 - `output/`, `temp/`, `uploads/` and `cache/` hold processed document data and
-  are excluded from version control. They are not cleaned up automatically.
+  are excluded from version control.
+- On startup the app sweeps `output/`, `temp/` and `uploads/` of anything older
+  than `WORKSPACE_RETENTION_DAYS`. `cache/` is never swept: it is small, and
+  discarding it means paying for extraction again.
 - DOCX conversion runs Word in a separate process. If the host has no
   interactive logon session, conversion fails with a diagnostic message; run
   the app from a normal desktop session.

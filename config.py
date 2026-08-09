@@ -41,3 +41,6 @@ MAX_CHAT_HISTORY_MESSAGES = max(
     0,
     int(os.getenv("MAX_CHAT_HISTORY_MESSAGES", 12)),
 )
+# Rendered pages, crops and uploads are kept this long so a recent analysis can
+# still be inspected. Set to 0 to keep everything and clean up by hand.
+WORKSPACE_RETENTION_DAYS = max(0, int(os.getenv("WORKSPACE_RETENTION_DAYS", 30)))

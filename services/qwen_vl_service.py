@@ -93,20 +93,43 @@ def _read_response(response) -> str:
     return (response.choices[0].message.content or "").strip()
 
 
+_JSON_REPAIR_INSTRUCTION = (
+    "ردّك السابق لم يكن JSON صالحاً. أعد إرسال المحتوى نفسه ككائن JSON واحد "
+    "صالح فقط، بلا أي شرح أو نص قبله أو بعده وبلا علامات ```."
+)
+_JSON_RETRY_TEMPERATURE = 0.2
+_ECHOED_REPLY_LIMIT = 2000
+
+
 def _extract_json_from_messages(
     conversation_messages: list,
     temperature: float,
 ) -> dict | list:
     last_exception = None
+    messages = conversation_messages
 
-    for _ in range(JSON_RETRIES):
-        response_text = _retry_request(conversation_messages, temperature)
+    for attempt in range(JSON_RETRIES):
+        # Re-sending the identical request at temperature 0 reproduces the same
+        # unparseable reply, so a retry only pays off if something changes:
+        # show the model its broken reply and let sampling move off that answer.
+        attempt_temperature = (
+            temperature if attempt == 0
+            else max(temperature, _JSON_RETRY_TEMPERATURE)
+        )
+        response_text = _retry_request(messages, attempt_temperature)
 
         try:
             return parse_json(response_text)
 
         except ValueError as error:
             last_exception = error
+            messages = conversation_messages + [
+                {
+                    "role": "assistant",
+                    "content": response_text[:_ECHOED_REPLY_LIMIT],
+                },
+                {"role": "user", "content": _JSON_REPAIR_INSTRUCTION},
+            ]
 
     raise RuntimeError(
         f"Qwen returned invalid JSON after "

@@ -4,10 +4,11 @@ from pathlib import Path
 
 import streamlit as st
 
-from config import UPLOAD_DIR
+from config import OUTPUT_DIR, TEMP_DIR, UPLOAD_DIR, WORKSPACE_RETENTION_DAYS
 from document_processing_pipeline import process_document
 from services import document_ai_services
 from storage import document_cache
+from utils.workspace_cleanup import purge_expired
 
 st.set_page_config(page_title="AI PRD/BRD Analyzer", layout="wide")
 st.title("محلّل مستندات المتطلبات (BRD / PRD)")
@@ -84,6 +85,19 @@ def _clear_analysis_outputs() -> None:
     ):
         st.session_state.pop(key, None)
 
+
+@st.cache_resource
+def _purge_stale_workspace() -> int:
+    # Streamlit reruns this script on every interaction; caching the resource
+    # keeps the sweep to once per server start. The extraction cache is left
+    # alone on purpose — it is small, and losing it means paying the API again.
+    return purge_expired(
+        [OUTPUT_DIR, TEMP_DIR, UPLOAD_DIR],
+        WORKSPACE_RETENTION_DAYS,
+    )
+
+
+_purge_stale_workspace()
 
 analysis_version = (
     document_cache.source_fingerprint(),
