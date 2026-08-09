@@ -1,0 +1,15 @@
+streamlit==1.60.0
+
+openai==2.47.0
+
+PyMuPDF==1.28.0
+docx2pdf==0.1.8
+Pillow==12.3.0
+
+numpy==2.4.6
+
+pywin32==312 ; sys_platform == "win32"
+
+python-dotenv==1.2.2
+
+pytest==9.1.1

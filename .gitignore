@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.Python
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables / secrets
+.env
+*.key
+
+# App data / outputs
+*.log
+output/
+temp/
+uploads/
+cache/
+.streamlit/secrets.toml
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
