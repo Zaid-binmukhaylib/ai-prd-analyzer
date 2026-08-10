@@ -41,7 +41,9 @@ flowchart TB
     class TXT,FLW,SUM,BOT,DIF extract
     class REQ decision
 
-    linkStyle default stroke:#111,stroke-width:2px
+    %% Mid grey reads against both the light and the dark GitHub theme;
+    %% a near-black stroke disappears entirely on the dark one.
+    linkStyle default stroke:#8A8A8A,stroke-width:2px
 ```
 
 ## Features
