@@ -1,15 +1,23 @@
+<div align="center">
+
 # AI PRD/BRD Analyzer
 
-A document intelligence pipeline for Arabic requirements documents. It reads
-PDF and DOCX files page by page with a vision-language model, reconstructs the
-text, tables and workflow diagrams they contain, and exposes the result through
-a Streamlit interface for summarising, questioning and comparing documents.
+**Document intelligence for Arabic requirements documents**
 
-The user interface and the model prompts are written in Arabic, because the
-tool targets Arabic Business Requirements Documents. Everything else — code,
-tests and documentation — is in English.
+Reads PDF and DOCX page by page with a vision-language model, reconstructs the
+text, tables and workflow diagrams inside them, and turns the result into
+summaries, answers and version comparisons.
 
-## Overview
+<br>
+
+![Python](https://img.shields.io/badge/Python-3.12+-2e7ebb?style=flat-square&logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.60-e08b2a?style=flat-square&logo=streamlit&logoColor=white)
+![Qwen3-VL](https://img.shields.io/badge/Qwen3--VL-via%20OpenRouter-4e9a3f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-52%20passing-4e9a3f?style=flat-square)
+
+</div>
+
+---
 
 ```mermaid
 flowchart TB
@@ -46,51 +54,60 @@ flowchart TB
     linkStyle default stroke:#8A8A8A,stroke-width:2px
 ```
 
-## Features
+> The interface and the model prompts are written in Arabic, because the tool
+> targets Arabic Business Requirements Documents. Code, tests and documentation
+> are in English.
 
-- **Page-accurate extraction.** Each page is rendered to an image and read by a
-  vision-language model, so scanned pages, embedded pictures and complex table
-  layouts are handled the same way as native text.
-- **Diagram reading with majority voting.** Workflow diagrams are re-read
-  several times and the nodes and edges are decided by vote, which suppresses
-  one-off misreadings.
-- **Verbatim correction.** Extracted words are checked against the PDF's own
-  text layer, so the model cannot silently paraphrase the source.
-- **Table repair.** Transposed field/value cards, cards whose field names were
-  dropped, and cards split across a page boundary are detected and restored.
-- **Workflow validation.** Extracted diagrams are scored on connectivity,
-  start-to-end reachability and absence of closed cycles.
-- **Document comparison.** Two documents can be diffed into an inventory of
-  added, removed, renumbered and modified workflow steps.
-- **Content-addressed caching.** Results are cached against the file contents,
-  the prompts, the model settings and the source code, so nothing is re-billed
-  unless something that affects the output actually changed.
+---
 
-## Requirements
+## Why it exists
 
-- Python 3.12+
-- An [OpenRouter](https://openrouter.ai) API key
-- [LibreOffice](https://www.libreoffice.org/download/) — only for DOCX input.
-  PDF input needs nothing extra. Set `SOFFICE_PATH` if it is installed
-  somewhere the app cannot find on its own.
+Requirements documents carry their most important content in the places plain
+text extraction loses: field/value cards, nested tables, and swimlane diagrams
+that define the actual process. This pipeline treats every page as an image, so
+layout survives, and then spends its effort undoing the specific ways that
+reading goes wrong.
 
-## Installation
+| | |
+|---|---|
+| **Page-accurate extraction** | Every page is rendered and read visually, so scanned pages, embedded pictures and complex layouts are handled alike. |
+| **Diagrams by majority vote** | Each diagram is re-read several times; nodes and edges are decided by vote, which suppresses one-off misreadings. |
+| **Verbatim correction** | Extracted words are checked against the PDF's own text layer, so the model cannot silently paraphrase the source. |
+| **Table repair** | Transposed cards, cards whose field names were dropped, and cards split across a page boundary are detected and restored. |
+| **Workflow validation** | Diagrams are scored on connectivity, start-to-end reachability and absence of closed cycles. |
+| **Version comparison** | Two documents are diffed into an inventory of added, removed, renumbered and modified workflow steps. |
+| **Content-addressed cache** | Keyed on the file, the prompts, the model settings and the source code, so nothing is re-billed unless the output would change. |
+
+## Quick start
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # macOS / Linux
+.venv\Scripts\activate                 # Windows
+# source .venv/bin/activate            # macOS / Linux
 
 pip install -r requirements.txt
+cp .env.example .env                   # then set OPENROUTER_API_KEY
+
+streamlit run app.py
 ```
 
-## Configuration
+On Windows, `run.bat` starts the app on port 8503 against the project's virtual
+environment, checking first that the environment and `.env` exist.
 
-Copy `.env.example` to `.env` and set your key:
+Upload a PDF or DOCX in the sidebar, then choose **Analyse a document** to
+summarise and question it, or **Compare two documents** for a difference report.
 
-```bash
-cp .env.example .env
-```
+### Requirements
+
+- Python 3.12+
+- An [OpenRouter](https://openrouter.ai) API key
+- [LibreOffice](https://www.libreoffice.org/download/) — for DOCX input only.
+  PDF input needs nothing extra.
+
+<details>
+<summary><b>Configuration reference</b></summary>
+
+<br>
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
@@ -110,25 +127,7 @@ cp .env.example .env
 | `WORKSPACE_RETENTION_DAYS` | `30` | Age at which rendered pages, crops and uploads are swept at startup. `0` disables the sweep. |
 | `SOFFICE_PATH` | — | Explicit path to the LibreOffice `soffice` binary. Only needed when it is not on `PATH` or in a standard install location. |
 
-## Usage
-
-```bash
-streamlit run app.py
-```
-
-On Windows, `run.bat` starts the app on port 8503 against the project's virtual
-environment, checking first that the environment and `.env` exist.
-
-Upload a PDF or DOCX in the sidebar and choose a mode:
-
-- **Analyse a document** — extract, then summarise or ask questions about it.
-- **Compare two documents** — extract both and produce a difference report.
-
-## Testing
-
-```bash
-pytest
-```
+</details>
 
 ## How it works
 
@@ -158,10 +157,13 @@ PDF / DOCX
     └─ cache the result, unless the extraction was incomplete
 ```
 
-An incomplete extraction is deliberately never cached, so the affected pages
-are retried on the next run instead of being frozen in a bad state.
+An incomplete extraction is deliberately never cached, so the affected pages are
+retried on the next run instead of being frozen in a bad state.
 
-## Project structure
+<details>
+<summary><b>Project structure</b></summary>
+
+<br>
 
 | Path | Responsibility |
 |------|----------------|
@@ -177,8 +179,16 @@ are retried on the next run instead of being frozen in a bad state.
 | `storage/unified_document_store.py` | Builds the model context from a document. |
 | `storage/document_cache.py` | Content-addressed extraction cache. |
 | `models/document_entities.py` | Dataclasses for the document model. |
-| `utils/` | JSON recovery, Arabic normalisation, logging. |
+| `utils/` | JSON recovery, Arabic normalisation, logging, workspace cleanup. |
 | `prompts/` | Prompt templates sent to the model. |
+
+</details>
+
+## Testing
+
+```bash
+pytest
+```
 
 ## Notes
 
