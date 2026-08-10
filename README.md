@@ -9,6 +9,41 @@ The user interface and the model prompts are written in Arabic, because the
 tool targets Arabic Business Requirements Documents. Everything else — code,
 tests and documentation — is in English.
 
+## Overview
+
+```mermaid
+flowchart TB
+    START([Start]) --> IMG[Render document pages to images]
+
+    IMG --> TXT[Extract text and tables]
+    IMG --> FLW[Extract workflow diagrams]
+
+    TXT --> ORG[Normalise and unify content]
+    FLW --> ORG
+
+    ORG --> REQ{User request}
+
+    REQ --> SUM[Executive summary]
+    REQ --> BOT[Interactive document chat]
+    REQ --> DIF[Difference report between two versions]
+
+    SUM --> END([End])
+    BOT --> END
+    DIF --> END
+
+    classDef terminal fill:#e6f2e0,stroke:#4e9a3f,stroke-width:2px,color:#2f5c22
+    classDef process fill:#e6e4dc,stroke:#8c8579,stroke-width:1.5px,color:#3d3a33
+    classDef extract fill:#cfe3f7,stroke:#2e7ebb,stroke-width:2px,color:#1f5c99
+    classDef decision fill:#fdecd6,stroke:#e08b2a,stroke-width:2px,color:#b5651d
+
+    class START,END terminal
+    class IMG,ORG process
+    class TXT,FLW,SUM,BOT,DIF extract
+    class REQ decision
+
+    linkStyle default stroke:#111,stroke-width:2px
+```
+
 ## Features
 
 - **Page-accurate extraction.** Each page is rendered to an image and read by a
