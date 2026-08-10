@@ -1,6 +1,9 @@
 import io
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
 import zipfile
 from collections import defaultdict
@@ -9,14 +12,23 @@ from pathlib import Path
 
 import fitz
 from PIL import Image
-from docx2pdf import convert
 
 from config import DPI, OUTPUT_DIR, TEMP_DIR
 from utils.application_logger import get_logger
 
 logger = get_logger(__name__)
-_DOCX_WORKER_PATH = Path(__file__).with_name("docx_to_pdf_worker.py")
 _DOCX_CONVERSION_TIMEOUT_SECONDS = 180
+
+# LibreOffice converts DOCX everywhere, which Word could not: its COM interface
+# needs an interactive logon session, so it failed on servers and forced the
+# conversion out into a separate process just to keep the app alive.
+_SOFFICE_CANDIDATES = (
+    r"C:\Program Files\LibreOffice\program\soffice.exe",
+    r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+    "/usr/bin/soffice",
+    "/usr/bin/libreoffice",
+    "/Applications/LibreOffice.app/Contents/MacOS/soffice",
+)
 
 MIN_DIAGRAM_WIDTH = 600
 MIN_DIAGRAM_HEIGHT = 300
@@ -134,31 +146,71 @@ def _ensure_pdf(file_path: str) -> str:
     raise ValueError(f"Unsupported file type: {file_extension}")
 
 
+def find_soffice() -> str | None:
+    override = os.getenv("SOFFICE_PATH")
+    if override:
+        return override if Path(override).is_file() else None
+
+    on_path = shutil.which("soffice") or shutil.which("libreoffice")
+    if on_path:
+        return on_path
+
+    for candidate in _SOFFICE_CANDIDATES:
+        if Path(candidate).is_file():
+            return candidate
+
+    return None
+
+
 def _convert_docx_to_pdf(file_path: str, pdf_file_path: Path) -> None:
-    if sys.platform != "win32":
-        convert(file_path, pdf_file_path)
-        return
-
-    completed = subprocess.run(
-        [
-            sys.executable,
-            str(_DOCX_WORKER_PATH),
-            str(file_path),
-            str(pdf_file_path),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=_DOCX_CONVERSION_TIMEOUT_SECONDS,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-        check=False,
-    )
-
-    if completed.returncode != 0:
-        details = completed.stderr.strip() or completed.stdout.strip()
+    soffice = find_soffice()
+    if soffice is None:
         raise RuntimeError(
-            f"DOCX to PDF worker failed with exit code "
-            f"{completed.returncode}: {details}"
+            "لتحويل ملفات الوورد يلزم تثبيت LibreOffice. نزّله من "
+            "libreoffice.org، أو اضبط المتغير SOFFICE_PATH على مسار "
+            "soffice، أو ارفع الملف بصيغة PDF بدلاً من DOCX."
         )
+
+    with tempfile.TemporaryDirectory(dir=TEMP_DIR) as staging:
+        staging_path = Path(staging)
+
+        completed = subprocess.run(
+            [
+                soffice,
+                # A private profile per run; a shared one makes concurrent
+                # conversions fight over the same lock and silently fail.
+                f"-env:UserInstallation={(staging_path / 'profile').as_uri()}",
+                "--headless",
+                "--norestore",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(staging_path),
+                str(file_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=_DOCX_CONVERSION_TIMEOUT_SECONDS,
+            check=False,
+            **(
+                {"creationflags": subprocess.CREATE_NO_WINDOW}
+                if sys.platform == "win32"
+                else {}
+            ),
+        )
+
+        produced = next(staging_path.glob("*.pdf"), None)
+
+        # LibreOffice reports success even when it writes nothing, so the
+        # output file is the only trustworthy signal.
+        if produced is None:
+            details = completed.stderr.strip() or completed.stdout.strip()
+            raise RuntimeError(
+                f"LibreOffice could not convert the DOCX file "
+                f"(exit code {completed.returncode}): {details}"
+            )
+
+        shutil.move(str(produced), pdf_file_path)
 
 
 def _prepare_output_directory(pdf_file_path: str) -> Path:

@@ -14,10 +14,6 @@ sys.modules.setdefault("fitz", types.ModuleType("fitz"))
 pil_stub = types.ModuleType("PIL")
 pil_stub.Image = Mock()
 sys.modules.setdefault("PIL", pil_stub)
-docx2pdf_stub = types.ModuleType("docx2pdf")
-docx2pdf_stub.convert = Mock()
-sys.modules.setdefault("docx2pdf", docx2pdf_stub)
-
 from services import document_page_renderer as renderer
 
 
@@ -54,46 +50,9 @@ class RendererPathTests(unittest.TestCase):
         self.assertTrue(first.endswith(".pdf"))
         self.assertTrue(second.endswith(".pdf"))
 
-    def test_windows_docx_conversion_runs_isolated_worker(self):
-        with (
-            tempfile.TemporaryDirectory() as directory,
-            patch.object(renderer.sys, "platform", "win32"),
-            patch.object(renderer.subprocess, "run") as run,
-        ):
-            run.return_value = Mock(returncode=0, stdout="", stderr="")
-            destination = Path(directory) / "converted.pdf"
-            renderer._convert_docx_to_pdf("source.docx", destination)
-
-        args, kwargs = run.call_args
-        self.assertEqual(args[0][0], sys.executable)
-        self.assertEqual(Path(args[0][1]), renderer._DOCX_WORKER_PATH)
-        self.assertEqual(args[0][2], "source.docx")
-        self.assertEqual(Path(args[0][3]), destination)
-        self.assertEqual(
-            kwargs["timeout"],
-            renderer._DOCX_CONVERSION_TIMEOUT_SECONDS,
-        )
-        self.assertFalse(kwargs["check"])
-
-    def test_windows_docx_conversion_reports_worker_failure(self):
-        with (
-            tempfile.TemporaryDirectory() as directory,
-            patch.object(renderer.sys, "platform", "win32"),
-            patch.object(renderer.subprocess, "run") as run,
-        ):
-            run.return_value = Mock(
-                returncode=1,
-                stdout="",
-                stderr="Word conversion failed",
-            )
-            with self.assertRaisesRegex(
-                RuntimeError,
-                "Word conversion failed",
-            ):
-                renderer._convert_docx_to_pdf(
-                    "source.docx",
-                    Path(directory) / "converted.pdf",
-                )
+    def test_unsupported_extension_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported file type"):
+            renderer._ensure_pdf("notes.txt")
 
 
 if __name__ == "__main__":

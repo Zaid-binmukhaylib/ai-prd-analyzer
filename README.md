@@ -33,7 +33,9 @@ tests and documentation — is in English.
 
 - Python 3.12+
 - An [OpenRouter](https://openrouter.ai) API key
-- Microsoft Word — **only** for DOCX input on Windows. PDF input needs no Word.
+- [LibreOffice](https://www.libreoffice.org/download/) — only for DOCX input.
+  PDF input needs nothing extra. Set `SOFFICE_PATH` if it is installed
+  somewhere the app cannot find on its own.
 
 ## Installation
 
@@ -69,6 +71,7 @@ cp .env.example .env
 | `EMPTY_PAGE_RETRIES` | `2` | Sequential retries for pages that came back empty. |
 | `MAX_CHAT_HISTORY_MESSAGES` | `12` | Chat turns kept in context. |
 | `WORKSPACE_RETENTION_DAYS` | `30` | Age at which rendered pages, crops and uploads are swept at startup. `0` disables the sweep. |
+| `SOFFICE_PATH` | — | Explicit path to the LibreOffice `soffice` binary. Only needed when it is not on `PATH` or in a standard install location. |
 
 ## Usage
 
@@ -95,7 +98,7 @@ pytest
 ```
 PDF / DOCX
     │
-    ├─ DOCX ──> Word COM (Windows) or docx2pdf ──> PDF
+    ├─ DOCX ──> LibreOffice (headless) ──> PDF
     │
     ├─ render pages to PNG at DPI, extract the native text layer,
     │  and pull out embedded diagram pictures
@@ -133,7 +136,6 @@ are retried on the next run instead of being frozen in a bad state.
 | `services/document_ai_services.py` | Summarising, chat and comparison. |
 | `services/document_diff.py` | Workflow step inventory between two documents. |
 | `services/diagram_region.py` | Locates the diagram region and prepares crops. |
-| `services/docx_to_pdf_worker.py` | Out-of-process Word COM conversion worker. |
 | `validators/workflow_topology_validator.py` | Workflow topology checks and scoring. |
 | `storage/unified_document_store.py` | Builds the model context from a document. |
 | `storage/document_cache.py` | Content-addressed extraction cache. |
@@ -148,6 +150,7 @@ are retried on the next run instead of being frozen in a bad state.
 - On startup the app sweeps `output/`, `temp/` and `uploads/` of anything older
   than `WORKSPACE_RETENTION_DAYS`. `cache/` is never swept: it is small, and
   discarding it means paying for extraction again.
-- DOCX conversion runs Word in a separate process. If the host has no
-  interactive logon session, conversion fails with a diagnostic message; run
-  the app from a normal desktop session.
+- DOCX conversion shells out to headless LibreOffice, each run using a private
+  user profile so concurrent conversions do not fight over a shared lock.
+  `packages.txt` installs it on hosts that read that file, such as Streamlit
+  Community Cloud.

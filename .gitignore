@@ -28,3 +28,7 @@ flowchart.md
 Thumbs.db
 .vscode/
 .idea/
+
+# Local diagram exports, kept off the remote
+docs/
+*.png
