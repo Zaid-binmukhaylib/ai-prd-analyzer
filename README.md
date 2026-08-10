@@ -19,41 +19,6 @@ summaries, answers and version comparisons.
 
 ---
 
-```mermaid
-flowchart TB
-    START([Start]) --> IMG[Render document pages to images]
-
-    IMG --> TXT[Extract text and tables]
-    IMG --> FLW[Extract workflow diagrams]
-
-    TXT --> ORG[Normalise and unify content]
-    FLW --> ORG
-
-    ORG --> REQ{User request}
-
-    REQ --> SUM[Executive summary]
-    REQ --> BOT[Interactive document chat]
-    REQ --> DIF[Difference report between two versions]
-
-    SUM --> END([End])
-    BOT --> END
-    DIF --> END
-
-    classDef terminal fill:#e6f2e0,stroke:#4e9a3f,stroke-width:2px,color:#2f5c22
-    classDef process fill:#e6e4dc,stroke:#8c8579,stroke-width:1.5px,color:#3d3a33
-    classDef extract fill:#cfe3f7,stroke:#2e7ebb,stroke-width:2px,color:#1f5c99
-    classDef decision fill:#fdecd6,stroke:#e08b2a,stroke-width:2px,color:#b5651d
-
-    class START,END terminal
-    class IMG,ORG process
-    class TXT,FLW,SUM,BOT,DIF extract
-    class REQ decision
-
-    %% Mid grey reads against both the light and the dark GitHub theme;
-    %% a near-black stroke disappears entirely on the dark one.
-    linkStyle default stroke:#8A8A8A,stroke-width:2px
-```
-
 > The interface and the model prompts are written in Arabic, because the tool
 > targets Arabic Business Requirements Documents. Code, tests and documentation
 > are in English.
@@ -201,3 +166,40 @@ pytest
   user profile so concurrent conversions do not fight over a shared lock.
   `packages.txt` installs it on hosts that read that file, such as Streamlit
   Community Cloud.
+
+## Flow
+
+```mermaid
+flowchart TB
+    START([Start]) --> IMG[Render document pages to images]
+
+    IMG --> TXT[Extract text and tables]
+    IMG --> FLW[Extract workflow diagrams]
+
+    TXT --> ORG[Normalise and unify content]
+    FLW --> ORG
+
+    ORG --> REQ{User request}
+
+    REQ --> SUM[Executive summary]
+    REQ --> BOT[Interactive document chat]
+    REQ --> DIF[Difference report between two versions]
+
+    SUM --> END([End])
+    BOT --> END
+    DIF --> END
+
+    classDef terminal fill:#e6f2e0,stroke:#4e9a3f,stroke-width:2px,color:#2f5c22
+    classDef process fill:#e6e4dc,stroke:#8c8579,stroke-width:1.5px,color:#3d3a33
+    classDef extract fill:#cfe3f7,stroke:#2e7ebb,stroke-width:2px,color:#1f5c99
+    classDef decision fill:#fdecd6,stroke:#e08b2a,stroke-width:2px,color:#b5651d
+
+    class START,END terminal
+    class IMG,ORG process
+    class TXT,FLW,SUM,BOT,DIF extract
+    class REQ decision
+
+    %% Mid grey reads against both the light and the dark GitHub theme;
+    %% a near-black stroke disappears entirely on the dark one.
+    linkStyle default stroke:#8A8A8A,stroke-width:2px
+```
